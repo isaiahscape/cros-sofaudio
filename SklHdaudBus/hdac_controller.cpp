@@ -320,32 +320,54 @@ static void HDAFlushRIRB(PFDO_CONTEXT fdoCtx) {
 				callback.Routine(response, callback.Context);
 			}
 		}
-		else if (InterlockedAdd(&fdoCtx->rirb.cmds[addr], 0)) {
-			PHDAC_CODEC_XFER codecXfer = &fdoCtx->rirb.xfer[addr];
-			if (codecXfer->xfer[0]) {
-				codecXfer->xfer[0]->Input.SDataIn = addr;
-				codecXfer->xfer[0]->Input.Response = rirb.response;
-				codecXfer->xfer[0]->Input.IsValid = 1;
+		else {
+			/* The pending-transfer list is shared with SendHDACmds and the
+			 * timeout cleanup in HDA_WaitForTransfer, which both hold the
+			 * interrupt lock. Match the response under the same lock so a
+			 * timed-out caller's buffer can never be written after it has
+			 * been removed from the list and returned to its owner. */
+			BOOLEAN matched = FALSE;
+			BOOLEAN hadXfer = FALSE;
+			BOOLEAN queueEmpty = FALSE;
+			ULONG command = 0;
 
+			WdfInterruptAcquireLock(fdoCtx->Interrupt);
+			if (fdoCtx->rirb.cmds[addr] > 0) {
+				PHDAC_CODEC_XFER codecXfer = &fdoCtx->rirb.xfer[addr];
+				PHDAUDIO_CODEC_TRANSFER xfer = codecXfer->xfer[0];
+				matched = TRUE;
+				if (xfer) {
+					xfer->Input.SDataIn = addr;
+					xfer->Input.Response = rirb.response;
+					xfer->Input.IsValid = 1;
+					command = xfer->Output.Command;
+					hadXfer = TRUE;
+				}
+
+				RtlMoveMemory(&codecXfer->xfer[0], &codecXfer->xfer[1], sizeof(PHDAUDIO_CODEC_TRANSFER) * (HDA_MAX_CORB_ENTRIES - 1));
+				codecXfer->xfer[HDA_MAX_CORB_ENTRIES - 1] = NULL;
+				queueEmpty = (InterlockedDecrement(&fdoCtx->rirb.cmds[addr]) == 0);
+			}
+			WdfInterruptReleaseLock(fdoCtx->Interrupt);
+
+			if (!matched) {
 				SklHdAudBusPrint(DEBUG_LEVEL_ERROR, DBG_IOCTL,
-					"Got response on 0x%x for 0x%x: 0x%x\n", addr, codecXfer->xfer[0]->Output.Command, rirb.response);
+					"Unexpected unsolicited response from address %d %x\n", addr,
+					rirb.response);
+			}
+			else if (hadXfer) {
+				SklHdAudBusPrint(DEBUG_LEVEL_ERROR, DBG_IOCTL,
+					"Got response on 0x%x for 0x%x: 0x%x\n", addr, command, rirb.response);
 			}
 			else {
 				SklHdAudBusPrint(DEBUG_LEVEL_ERROR, DBG_IOCTL,
 					"Got response 0x%x but no xfer!\n", rirb.response);
 			}
-			
-			RtlMoveMemory(&codecXfer->xfer[0], &codecXfer->xfer[1], sizeof(PHDAUDIO_CODEC_TRANSFER) * (HDA_MAX_CORB_ENTRIES - 1));
-			codecXfer->xfer[HDA_MAX_CORB_ENTRIES - 1] = NULL;
-			if (!InterlockedDecrement(&fdoCtx->rirb.cmds[addr])) {
+
+			if (queueEmpty) {
 				SklHdAudBusPrint(DEBUG_LEVEL_VERBOSE, DBG_IOCTL, "Empty queue for 0x%x\n", addr);
 				KeSetEvent(&fdoCtx->rirb.xferEvent[addr], IO_NO_INCREMENT, FALSE);
 			}
-		}
-		else {
-			SklHdAudBusPrint(DEBUG_LEVEL_ERROR, DBG_IOCTL,
-				"Unexpected unsolicited response from address %d %x\n", addr,
-				rirb.response);
 		}
 	}
 }

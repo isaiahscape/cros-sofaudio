@@ -12,11 +12,11 @@ Supported laptops
 Install
   1. Double-click Install.cmd (it asks for administrator rights).
   2. Reboot.
-  The installer verifies every driver signature, disables the Microsoft
-  Vulnerable Driver Blocklist for these test-signed drivers, and enables Test
-  Mode with permission. After installing an update, it removes superseded
-  cros-sofaudio oem*.inf packages from Driver Store while retaining the newest
-  package for each driver. These policy changes require the reboot in step 2.
+  The installer verifies every driver signature and enables Test Mode with
+  permission; it does not change the Microsoft Vulnerable Driver Blocklist.
+  After installing an update, it removes superseded cros-sofaudio oem*.inf
+  packages from Driver Store while retaining the newest package for each
+  driver.
   Windows then shows "Speakers" and "Headphones". The auto-switcher moves
   playback to Headphones when you plug in and back to Speakers when you
   unplug.
@@ -57,8 +57,9 @@ Problems
   - A TRRS headset should set Codec\MicDetectCode to 1 (OMTP) or 2 (CTIA).
     DspIpc\MicJackPipelineResult and DspIpc\DmicPipelineResult report whether
     the two microphone DSP pipelines were created successfully.
-  - Uninstall.cmd removes everything, restores the prior vulnerable-driver
-    blocklist setting, and lets Windows fall back to older drivers.
+  - Uninstall.cmd removes everything and lets Windows fall back to older
+    drivers. If a v1.2.4 or earlier installer disabled the vulnerable-driver
+    blocklist, it also restores the previous setting.
   - Disable the DSP boot:
       reg add HKLM\SOFTWARE\CrosSofAudio /v EnableDspBoot /t REG_DWORD /d 0 /f
   - Blue screen at boot: start Safe Mode and run Uninstall.cmd.

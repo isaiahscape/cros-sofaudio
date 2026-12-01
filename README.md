@@ -15,11 +15,7 @@ NAU88L25 on `SSP0.IN`.
 
 > [!IMPORTANT]
 > **Mandatory Requirements:**
-> * **Disable Vulnerable Driver Blocklist (`regedit`):** The installer now configures this automatically after it verifies every package signature. For manual installation, configure:
->   * Path: `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CI\Config`
->   * `(Optional: New > DWORD (32-bit))` > `VulnerableDriverBlocklistEnable` = `0`
->   * *(Quick command via Administrator Command Prompt or PowerShell: `reg add "HKLM\SYSTEM\CurrentControlSet\Control\CI\Config" /v VulnerableDriverBlocklistEnable /t REG_DWORD /d 0 /f`)*
-> * **Secure Boot:** The blocklist setting is separate from kernel test-signing policy. If `bcdedit /set testsigning on` is rejected, disable Secure Boot in UEFI firmware settings (for example, MrChromebox UEFI setup), then enable Test Mode again.
+> * **Secure Boot:** If `bcdedit /set testsigning on` is rejected, disable Secure Boot in UEFI firmware settings (for example, MrChromebox UEFI setup), then enable Test Mode again.
 > * **Enable Test Signing:** Windows **must run in Test Mode** (`bcdedit /set testsigning on`) because these custom kernel-mode drivers are test-signed. The installer checks this and can turn it on automatically (a reboot is required).
 
 ---
@@ -85,7 +81,7 @@ On modern Chromebooks running coreboot / UEFI firmware (such as MrChromebox UEFI
 1. Download the latest `cros-sofaudio-*.zip` from the [Releases](https://github.com/isaiahscape/cros-sofaudio/releases) page.
 2. Extract the ZIP archive on your Chromebook.
 3. Double-click **`Install.cmd`** (it requests administrator rights automatically).
-   * It validates hardware compatibility, trusts the security certificate, pre-configures registry settings, installs all drivers via `pnputil`, and registers the auto-switcher service.
+   * It validates hardware compatibility, trusts the security certificate, pre-configures audio registry settings, installs all drivers via `pnputil`, and registers the auto-switcher service. It does not change the Microsoft Vulnerable Driver Blocklist.
 4. **Reboot** your laptop to start the newly installed drivers.
 5. **To uninstall:** Double-click **`Uninstall.cmd`** (as administrator) to remove all drivers and the switcher service.
 
