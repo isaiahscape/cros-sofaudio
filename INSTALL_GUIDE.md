@@ -8,8 +8,7 @@
 Before installing the audio drivers on your Intel-based Chromebook running Windows 11:
 1. **Custom UEFI Firmware:** Your Chromebook must have full UEFI firmware flashed (e.g., via **MrChromebox coreboot/UEFI firmware**) with ChromeOS Write-Protect disabled.
 2. **Complete 4-Driver Stack:** This repository now includes the complete audio stack: `SklHdaudBus` (Intel HD Audio / AudioDSP bus driver), `CsAudioIntcsof` (Intel SOF WaveRT driver), `Max98373Audio` (internal speakers), and `Nau8825Audio` (headphone jack & mic).
-3. **Test Signing Enabled:** Because these drivers are self-built open source drivers, Windows 11 requires Test Signing to be turned on.
-4. **Vulnerable Driver Blocklist:** `Install.cmd` disables the Microsoft vulnerable-driver blocklist after validating all package signatures. A reboot is required for this and Test Mode.
+3. **Test Signing Enabled:** Because these drivers are self-built open source drivers, Windows 11 requires Test Signing to be turned on. A reboot is required after enabling Test Mode.
 
 ---
 
@@ -43,7 +42,7 @@ Run **Build Windows driver package** from the repository's Actions tab, or push 
    *Reboot your Chromebook after setting this.*
 
 2. **Automated Driver Installation:**
-   Extract the release/Actions ZIP, then double-click `Install.cmd`. It elevates itself, verifies every binary and catalog, configures the required driver policies, and installs the complete stack.
+   Extract the release/Actions ZIP, then double-click `Install.cmd`. It elevates itself, verifies every binary and catalog, trusts the signing certificate, and installs the complete stack.
 
    Alternatively, install manually via `pnputil`:
    ```cmd
@@ -86,7 +85,7 @@ If you ever need to uninstall the drivers and restore Windows default audio driv
 2. The script will:
    * Stop and remove the `csaudioswitcher` background service.
    * Remove all installed SOF driver packages (`csaudiointcsof`, `max98373audio`, `nau8825audio`, `sklhdaudbus`) from the Windows Driver Store via `pnputil /delete-driver /uninstall /force`.
-   * Restore the vulnerable-driver blocklist value that existed before installation.
+   * Restore the vulnerable-driver blocklist value if a v1.2.4 or earlier installer disabled it.
    * Clean up firmware files (`sof-*.ri`) from `C:\Windows\System32\drivers\`.
    * Rescan hardware devices to let Windows reload fallback drivers.
 3. Reboot your system.

@@ -149,37 +149,7 @@ foreach ($signedFile in @(
 }
 Write-Host "  trusted and verified ($certificateThumbprint)"
 
-# ------------------------------------------------------------------ code integrity policy
-# These open-source drivers are test-signed and can otherwise be rejected by
-# the Microsoft vulnerable-driver blocklist before PnP gets a chance to load
-# them. Do this only after the complete package has passed signature checks.
-Step 'Configuring Windows driver compatibility'
-$ciConfigPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Config'
-New-Item -Path $ciConfigPath -Force | Out-Null
 New-Item -Path $regRoot -Force | Out-Null
-
-$backupCaptured = (Get-ItemProperty -Path $regRoot -Name 'BlocklistBackupCaptured' -ErrorAction SilentlyContinue).BlocklistBackupCaptured
-if ($backupCaptured -ne 1) {
-    $ciConfigKey = Get-Item -Path $ciConfigPath
-    $previousBlocklistValue = $ciConfigKey.GetValue('VulnerableDriverBlocklistEnable', $null)
-    $blocklistValueWasPresent = if ($null -eq $previousBlocklistValue) { 0 } else { 1 }
-    if ($null -eq $previousBlocklistValue) { $previousBlocklistValue = 1 }
-
-    New-ItemProperty -Path $regRoot -Name 'BlocklistValueWasPresent' -PropertyType DWord -Value $blocklistValueWasPresent -Force | Out-Null
-    New-ItemProperty -Path $regRoot -Name 'PreviousVulnerableDriverBlocklistEnable' -PropertyType DWord -Value ([int]$previousBlocklistValue) -Force | Out-Null
-    New-ItemProperty -Path $regRoot -Name 'BlocklistBackupCaptured' -PropertyType DWord -Value 1 -Force | Out-Null
-}
-
-New-ItemProperty -Path $ciConfigPath `
-                 -Name 'VulnerableDriverBlocklistEnable' `
-                 -PropertyType DWord `
-                 -Value 0 `
-                 -Force | Out-Null
-$blocklistValue = Get-ItemPropertyValue -Path $ciConfigPath -Name 'VulnerableDriverBlocklistEnable'
-if ($blocklistValue -ne 0) {
-    Fail 'Windows did not accept the VulnerableDriverBlocklistEnable=0 compatibility setting.'
-}
-Write-Warning 'Microsoft Vulnerable Driver Blocklist disabled for these test-signed drivers. A reboot is required.'
 
 # Keep an older switcher from reacting to PnP endpoint churn while its driver
 # packages and executable are being replaced.

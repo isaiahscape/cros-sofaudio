@@ -37,6 +37,9 @@ if (-not $targets) {
     pnputil /scan-devices | Out-Null
 }
 
+# Installers up to v1.2.4 disabled the Microsoft vulnerable-driver blocklist
+# and saved the previous value. Current installers leave it alone, but still
+# restore it here for machines that were set up by an older package.
 $policyBackup = Get-ItemProperty -Path $regRoot -ErrorAction SilentlyContinue
 if ($policyBackup.BlocklistBackupCaptured -eq 1) {
     $ciConfigPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Config'
